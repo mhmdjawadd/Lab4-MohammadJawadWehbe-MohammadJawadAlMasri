@@ -26,6 +26,11 @@ This project is a comprehensive student management system that allows managing s
 pip install -r requirements.txt
 ```
 
+3. (Optional) Initialize database with sample data:
+```bash
+python init_sample_data.py
+```
+
 ## Usage
 
 ### Option 1: Launch with Menu
@@ -62,14 +67,16 @@ The system uses SQLite with the following tables:
 ## Project Structure
 ```
 Lab4-MohammadJawadWehbe-MohammadJawadAlMasri/
-├── main.py              # Main entry point with GUI selection menu
-├── database.py          # Database connection and operations
-├── models.py            # Data models (Student, Instructor, Course, Registration)
-├── tkinter_gui.py       # Tkinter GUI for student/instructor/course management
-├── pyqt5_gui.py         # PyQt5 GUI for course registration
-├── requirements.txt     # Python dependencies
-├── .gitignore          # Git ignore file
-└── README.md           # This file
+├── main.py                # Main entry point with GUI selection menu
+├── database.py            # Database connection and operations
+├── models.py              # Data models (Student, Instructor, Course, Registration)
+├── tkinter_gui.py         # Tkinter GUI for student/instructor/course management
+├── pyqt5_gui.py           # PyQt5 GUI for course registration
+├── init_sample_data.py    # Script to initialize database with sample data
+├── test_database.py       # Database operations test script
+├── requirements.txt       # Python dependencies
+├── .gitignore            # Git ignore file
+└── README.md             # This file
 ```
 
 ## GUI Features
