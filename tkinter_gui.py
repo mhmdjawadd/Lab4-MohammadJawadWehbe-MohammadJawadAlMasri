@@ -1,24 +1,30 @@
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
-from person import Person
-from student import Student
-from instructor import Instructor
-from course import Course
-from database import SchoolDatabase
+from models import Person, Student, Instructor, Course
+from db import Database
 import json
+import os
 
 class SchoolManagementGUI:
     def __init__(self):
         # Basic Window Setup
         self.root = tk.Tk()
-        self.root.title("School Management System")
+        self.root.title("School Management System - Tkinter GUI")
         self.root.geometry("1200x800")
         self.root.configure(bg='lightblue')
         
         # Initialize database connection
-        self.db = SchoolDatabase()
+        db_path = os.path.join(os.path.dirname(__file__), "school.db")
+        self.db = Database(db_path)
+        self.db.create_tables()
         
         self.setup_gui()
+        
+        # Initialize combo boxes with data
+        self.refresh_instructor_combo()
+        self.refresh_student_combo() 
+        self.refresh_course_combo()
+        self.refresh_display()
     
     def setup_gui(self):
         self.notebook = ttk.Notebook(self.root)
@@ -218,27 +224,25 @@ class SchoolManagementGUI:
             email = self.student_email_entry.get().strip()
             student_id = self.student_id_entry.get().strip()
             
-            # Validate input
-            if not name or not email or not student_id:
-                raise ValueError("All fields are required!")
+            # Validate input using Student model
+            if not student_id:
+                raise ValueError("Student ID is required.")
             
-            if age < 0 or age > 100:
-                raise ValueError("Age must be between 0 and 100!")
+            # Create Student instance for validation
+            student = Student(name, age, email, student_id)
             
             # Add student to database
-            result = self.db.add_student(student_id, name, age, email)
-            if result is True:
-                messagebox.showinfo("Success", f"Student {name} added successfully!")
-                
-                # Clear form
-                self.student_name_entry.delete(0, tk.END)
-                self.student_age_entry.delete(0, tk.END)
-                self.student_email_entry.delete(0, tk.END)
-                self.student_id_entry.delete(0, tk.END)
-            else:
-                messagebox.showerror("Database Error", "Student ID or email already exists!")
+            self.db.add_student(student_id, student.name, student.age, student._email)
             
-        except ValueError as e:
+            messagebox.showinfo("Success", f"Student {name} added successfully!")
+            
+            # Clear form
+            self.student_name_entry.delete(0, tk.END)
+            self.student_age_entry.delete(0, tk.END)
+            self.student_email_entry.delete(0, tk.END)
+            self.student_id_entry.delete(0, tk.END)
+            
+        except Exception as e:
             messagebox.showerror("Error", str(e))
     
     def add_instructor(self):
@@ -248,27 +252,25 @@ class SchoolManagementGUI:
             email = self.instructor_email_entry.get().strip()
             instructor_id = self.instructor_id_entry.get().strip()
             
-            # Validate input
-            if not name or not email or not instructor_id:
-                raise ValueError("All fields are required!")
+            # Validate input using Instructor model
+            if not instructor_id:
+                raise ValueError("Instructor ID is required.")
             
-            if age < 0 or age > 100:
-                raise ValueError("Age must be between 0 and 100!")
+            # Create Instructor instance for validation
+            instructor = Instructor(name, age, email, instructor_id)
             
             # Add instructor to database
-            result = self.db.add_instructor(instructor_id, name, age, email)
-            if result is True:
-                messagebox.showinfo("Success", f"Instructor {name} added successfully!")
-                
-                # Clear form
-                self.instructor_name_entry.delete(0, tk.END)
-                self.instructor_age_entry.delete(0, tk.END)
-                self.instructor_email_entry.delete(0, tk.END)
-                self.instructor_id_entry.delete(0, tk.END)
-            else:
-                messagebox.showerror("Database Error", "Instructor ID or email already exists!")
+            self.db.add_instructor(instructor_id, instructor.name, instructor.age, instructor._email)
             
-        except ValueError as e:
+            messagebox.showinfo("Success", f"Instructor {name} added successfully!")
+            
+            # Clear form
+            self.instructor_name_entry.delete(0, tk.END)
+            self.instructor_age_entry.delete(0, tk.END)
+            self.instructor_email_entry.delete(0, tk.END)
+            self.instructor_id_entry.delete(0, tk.END)
+            
+        except Exception as e:
             messagebox.showerror("Error", str(e))
     
     def add_course(self):
@@ -286,34 +288,32 @@ class SchoolManagementGUI:
                 instructor_id = instructor_selection.split(" - ")[0]
             
             # Add course to database
-            result = self.db.add_course(course_id, course_name, instructor_id)
-            if result is True:
-                messagebox.showinfo("Success", f"Course {course_name} added successfully!")
-                
-                # Clear form
-                self.course_id_entry.delete(0, tk.END)
-                self.course_name_entry.delete(0, tk.END)
-                self.course_instructor_combo.set('')
-            else:
-                messagebox.showerror("Database Error", "Course ID already exists!")
+            self.db.add_course(course_id, course_name, instructor_id)
             
-        except ValueError as e:
+            messagebox.showinfo("Success", f"Course {course_name} added successfully!")
+            
+            # Clear form
+            self.course_id_entry.delete(0, tk.END)
+            self.course_name_entry.delete(0, tk.END)
+            self.course_instructor_combo.set('')
+            
+        except Exception as e:
             messagebox.showerror("Error", str(e))
     
     def refresh_instructor_combo(self):
-        instructors = self.db.get_all_instructors()
-        instructor_list = [f"{instructor[0]} - {instructor[1]}" for instructor in instructors]
+        instructors = self.db.list_instructors()
+        instructor_list = [f"{instructor['instructor_id']} - {instructor['name']}" for instructor in instructors]
         self.course_instructor_combo['values'] = instructor_list
         self.assignment_instructor_combo['values'] = instructor_list
     
     def refresh_student_combo(self):
-        students = self.db.get_all_students()
-        student_list = [f"{student[0]} - {student[1]}" for student in students]
+        students = self.db.list_students()
+        student_list = [f"{student['student_id']} - {student['name']}" for student in students]
         self.registration_student_combo['values'] = student_list
     
     def refresh_course_combo(self):
-        courses = self.db.get_all_courses()
-        course_list = [f"{course[0]} - {course[1]}" for course in courses]
+        courses = self.db.list_courses()
+        course_list = [f"{course['course_id']} - {course['course_name']}" for course in courses]
         self.registration_course_combo['values'] = course_list
         self.assignment_course_combo['values'] = course_list
     
@@ -328,17 +328,18 @@ class SchoolManagementGUI:
         student_id = student_selection.split(" - ")[0]
         course_id = course_selection.split(" - ")[0]
         
-        # Register student to course in database
-        success = self.db.register_student_to_course(student_id, course_id)
-        if success:
+        try:
+            # Register student to course in database
+            self.db.register_student(student_id, course_id)
+            
             student_data = self.db.get_student(student_id)
             course_data = self.db.get_course(course_id)
             if student_data and course_data:
-                messagebox.showinfo("Success", f"Student {student_data[1]} registered for {course_data[1]}!")
+                messagebox.showinfo("Success", f"Student {student_data['name']} registered for {course_data['course_name']}!")
             else:
                 messagebox.showinfo("Success", "Student registered for course successfully!")
-        else:
-            messagebox.showerror("Error", "Student is already registered for this course or registration failed!")
+        except Exception as e:
+            messagebox.showerror("Error", f"Registration failed: {str(e)}")
     
     def assign_instructor_to_course(self):
         instructor_selection = self.assignment_instructor_combo.get()
@@ -351,24 +352,23 @@ class SchoolManagementGUI:
         instructor_id = instructor_selection.split(" - ")[0]
         course_id = course_selection.split(" - ")[0]
         
-        # Get current course data to check if instructor already assigned
-        course_data = self.db.get_course(course_id)
-        if course_data and course_data[2]: 
-            messagebox.showinfo("Info", f"Course already has an instructor assigned!")
-            return
-        
-        # Update course with instructor
-        course_name = course_data[1] if course_data else ""
-        success = self.db.update_course(course_id, course_name, instructor_id)
-        
-        if success:
+        try:
+            # Get current course data to check if instructor already assigned
+            course_data = self.db.get_course(course_id)
+            if course_data and course_data.get('instructor_id'): 
+                messagebox.showinfo("Info", "Course already has an instructor assigned!")
+                return
+            
+            # Assign instructor to course
+            self.db.assign_instructor(course_id, instructor_id)
+            
             instructor_data = self.db.get_instructor(instructor_id)
             if instructor_data and course_data:
-                messagebox.showinfo("Success", f"Instructor {instructor_data[1]} assigned to {course_data[1]}!")
+                messagebox.showinfo("Success", f"Instructor {instructor_data['name']} assigned to {course_data['course_name']}!")
             else:
                 messagebox.showinfo("Success", "Instructor assigned to course successfully!")
-        else:
-            messagebox.showerror("Error", "Failed to assign instructor to course!")
+        except Exception as e:
+            messagebox.showerror("Error", f"Assignment failed: {str(e)}")
     
     def refresh_display(self):
         # Clear existing items
@@ -376,32 +376,26 @@ class SchoolManagementGUI:
             self.tree.delete(item)
         
         # Add students from database
-        students = self.db.get_all_students()
+        students = self.db.list_students()
         for student in students:
-            # Get student's courses
-            student_courses = self.db.get_student_courses(student[0])
-            courses = ", ".join([course[1] for course in student_courses])
-            details = f"Age: {student[2]}, Email: {student[3]}, Courses: {courses}"
-            self.tree.insert('', 'end', values=('Student', student[0], student[1], details))
+            courses = student.get('registered_courses', '') or ''
+            details = f"Age: {student['age']}, Email: {student['email']}, Courses: {courses}"
+            self.tree.insert('', 'end', values=('Student', student['student_id'], student['name'], details))
         
         # Add instructors from database
-        instructors = self.db.get_all_instructors()
+        instructors = self.db.list_instructors()
         for instructor in instructors:
-            # Get instructor's courses
-            instructor_courses = self.db.get_instructor_courses(instructor[0])
-            courses = ", ".join([course[1] for course in instructor_courses])
-            details = f"Age: {instructor[2]}, Email: {instructor[3]}, Courses: {courses}"
-            self.tree.insert('', 'end', values=('Instructor', instructor[0], instructor[1], details))
+            courses = instructor.get('assigned_courses', '') or ''
+            details = f"Age: {instructor['age']}, Email: {instructor['email']}, Courses: {courses}"
+            self.tree.insert('', 'end', values=('Instructor', instructor['instructor_id'], instructor['name'], details))
         
         # Add courses from database
-        courses = self.db.get_all_courses()
+        courses = self.db.list_courses()
         for course in courses:
-            instructor_name = course[3] if course[3] else "No Instructor"
-            # Get enrolled students
-            course_students = self.db.get_course_students(course[0])
-            students = ", ".join([student[1] for student in course_students])
-            details = f"Instructor: {instructor_name}, Students: {students}"
-            self.tree.insert('', 'end', values=('Course', course[0], course[1], details))
+            instructor_name = course.get('instructor_name', 'No Instructor') or 'No Instructor'
+            enrolled_count = len(course.get('enrolled_student_ids', '').split(',')) if course.get('enrolled_student_ids') else 0
+            details = f"Instructor: {instructor_name}, Enrolled: {enrolled_count}"
+            self.tree.insert('', 'end', values=('Course', course['course_id'], course['course_name'], details))
     
     def edit_record(self):
         selected_item = self.tree.selection()
@@ -423,19 +417,18 @@ class SchoolManagementGUI:
         record_name = item_values[2]
         
         if messagebox.askyesno("Confirm", f"Are you sure you want to delete {record_type}: {record_name}?"):
-            success = False
-            if record_type == 'Student':
-                success = self.db.delete_student(record_id)
-            elif record_type == 'Instructor':
-                success = self.db.delete_instructor(record_id)
-            elif record_type == 'Course':
-                success = self.db.delete_course(record_id)
-            
-            if success:
+            try:
+                if record_type == 'Student':
+                    self.db.delete_student(record_id)
+                elif record_type == 'Instructor':
+                    self.db.delete_instructor(record_id)
+                elif record_type == 'Course':
+                    self.db.delete_course(record_id)
+                
                 self.refresh_display()
                 messagebox.showinfo("Success", f"{record_type} deleted successfully!")
-            else:
-                messagebox.showerror("Error", f"Failed to delete {record_type}!")
+            except Exception as e:
+                messagebox.showerror("Error", f"Failed to delete {record_type}: {str(e)}")
     
     def search_records(self):
         search_term = self.search_entry.get().lower()
@@ -445,32 +438,57 @@ class SchoolManagementGUI:
         for item in self.search_tree.get_children():
             self.search_tree.delete(item)
         
-        search_type_db = "name" if search_by == "Name" else "id"
+        if not search_term:
+            return
         
         # Search students
-        students = self.db.search_students(search_term, search_type_db)
+        students = self.db.list_students()
         for student in students:
-            student_courses = self.db.get_student_courses(student[0])
-            courses = ", ".join([course[1] for course in student_courses])
-            details = f"Age: {student[2]}, Email: {student[3]}, Courses: {courses}"
-            self.search_tree.insert('', 'end', values=('Student', student[0], student[1], details))
+            match = False
+            if search_by == "Name" and search_term in student['name'].lower():
+                match = True
+            elif search_by == "ID" and search_term in student['student_id'].lower():
+                match = True
+            elif search_by == "Course" and search_term in (student.get('registered_courses', '') or '').lower():
+                match = True
+            
+            if match:
+                courses = student.get('registered_courses', '') or ''
+                details = f"Age: {student['age']}, Email: {student['email']}, Courses: {courses}"
+                self.search_tree.insert('', 'end', values=('Student', student['student_id'], student['name'], details))
         
         # Search instructors
-        instructors = self.db.search_instructors(search_term, search_type_db)
+        instructors = self.db.list_instructors()
         for instructor in instructors:
-            instructor_courses = self.db.get_instructor_courses(instructor[0])
-            courses = ", ".join([course[1] for course in instructor_courses])
-            details = f"Age: {instructor[2]}, Email: {instructor[3]}, Courses: {courses}"
-            self.search_tree.insert('', 'end', values=('Instructor', instructor[0], instructor[1], details))
+            match = False
+            if search_by == "Name" and search_term in instructor['name'].lower():
+                match = True
+            elif search_by == "ID" and search_term in instructor['instructor_id'].lower():
+                match = True
+            elif search_by == "Course" and search_term in (instructor.get('assigned_courses', '') or '').lower():
+                match = True
+            
+            if match:
+                courses = instructor.get('assigned_courses', '') or ''
+                details = f"Age: {instructor['age']}, Email: {instructor['email']}, Courses: {courses}"
+                self.search_tree.insert('', 'end', values=('Instructor', instructor['instructor_id'], instructor['name'], details))
         
         # Search courses
-        courses = self.db.search_courses(search_term, search_type_db)
+        courses = self.db.list_courses()
         for course in courses:
-            instructor_name = course[3] if course[3] else "No Instructor"
-            course_students = self.db.get_course_students(course[0])
-            students = ", ".join([student[1] for student in course_students])
-            details = f"Instructor: {instructor_name}, Students: {students}"
-            self.search_tree.insert('', 'end', values=('Course', course[0], course[1], details))
+            match = False
+            if search_by == "Name" and search_term in course['course_name'].lower():
+                match = True
+            elif search_by == "ID" and search_term in course['course_id'].lower():
+                match = True
+            elif search_by == "Course" and search_term in course['course_name'].lower():
+                match = True
+            
+            if match:
+                instructor_name = course.get('instructor_name', 'No Instructor') or 'No Instructor'
+                enrolled_count = len(course.get('enrolled_student_ids', '').split(',')) if course.get('enrolled_student_ids') else 0
+                details = f"Instructor: {instructor_name}, Enrolled: {enrolled_count}"
+                self.search_tree.insert('', 'end', values=('Course', course['course_id'], course['course_name'], details))
     
     def clear_search(self):
         self.search_entry.delete(0, tk.END)
@@ -484,11 +502,11 @@ class SchoolManagementGUI:
         )
         
         if filename:
-            success, message = self.db.backup_database(filename)
-            if success:
+            try:
+                self.db.backup(filename)
                 messagebox.showinfo("Success", f"Database backed up successfully to: {filename}")
-            else:
-                messagebox.showerror("Error", f"Backup failed: {message}")
+            except Exception as e:
+                messagebox.showerror("Error", f"Backup failed: {str(e)}")
     
     def restore_database(self):
         filename = filedialog.askopenfilename(
@@ -497,12 +515,13 @@ class SchoolManagementGUI:
         
         if filename:
             if messagebox.askyesno("Confirm Restore", "This will replace all current data. Are you sure?"):
-                success, message = self.db.restore_database(filename)
-                if success:
+                try:
+                    import shutil
+                    shutil.copy2(filename, self.db.db_path)
                     messagebox.showinfo("Success", "Database restored successfully!")
                     self.refresh_display()  # Refresh display after restore
-                else:
-                    messagebox.showerror("Error", f"Restore failed: {message}")
+                except Exception as e:
+                    messagebox.showerror("Error", f"Restore failed: {str(e)}")
     
     def export_to_json(self):
         filename = filedialog.asksaveasfilename(
@@ -511,11 +530,17 @@ class SchoolManagementGUI:
         )
         
         if filename:
-            success, message = self.db.export_to_json(filename)
-            if success:
+            try:
+                data = {
+                    "students": self.db.list_students(),
+                    "instructors": self.db.list_instructors(),
+                    "courses": self.db.list_courses()
+                }
+                with open(filename, 'w', encoding='utf-8') as f:
+                    json.dump(data, f, indent=2)
                 messagebox.showinfo("Success", f"Data exported to JSON successfully: {filename}")
-            else:
-                messagebox.showerror("Error", f"Export failed: {message}")
+            except Exception as e:
+                messagebox.showerror("Error", f"Export failed: {str(e)}")
     
     def export_to_csv(self):
         filename = filedialog.asksaveasfilename(
@@ -533,29 +558,26 @@ class SchoolManagementGUI:
                     writer.writerow(['Type', 'ID', 'Name', 'Age', 'Email', 'Additional Info'])
                     
                     # Write students
-                    students = self.db.get_all_students()
+                    students = self.db.list_students()
                     for student in students:
-                        courses = self.db.get_student_courses(student[0])
-                        courses_str = ", ".join([course[1] for course in courses])
-                        writer.writerow(['Student', student[0], student[1], 
-                                       student[2], student[3], f"Courses: {courses_str}"])
+                        courses_str = student.get('registered_courses', '') or ''
+                        writer.writerow(['Student', student['student_id'], student['name'], 
+                                       student['age'], student['email'], f"Courses: {courses_str}"])
                     
                     # Write instructors
-                    instructors = self.db.get_all_instructors()
+                    instructors = self.db.list_instructors()
                     for instructor in instructors:
-                        courses = self.db.get_instructor_courses(instructor[0])
-                        courses_str = ", ".join([course[1] for course in courses])
-                        writer.writerow(['Instructor', instructor[0], instructor[1],
-                                       instructor[2], instructor[3], f"Courses: {courses_str}"])
+                        courses_str = instructor.get('assigned_courses', '') or ''
+                        writer.writerow(['Instructor', instructor['instructor_id'], instructor['name'],
+                                       instructor['age'], instructor['email'], f"Courses: {courses_str}"])
                     
                     # Write courses
-                    courses = self.db.get_all_courses()
+                    courses = self.db.list_courses()
                     for course in courses:
-                        instructor_name = course[3] if course[3] else "No Instructor"
-                        students = self.db.get_course_students(course[0])
-                        students_str = ", ".join([student[1] for student in students])
-                        writer.writerow(['Course', course[0], course[1],
-                                       '', '', f"Instructor: {instructor_name}, Students: {students_str}"])
+                        instructor_name = course.get('instructor_name', 'No Instructor') or 'No Instructor'
+                        enrolled_count = len(course.get('enrolled_student_ids', '').split(',')) if course.get('enrolled_student_ids') else 0
+                        writer.writerow(['Course', course['course_id'], course['course_name'],
+                                       '', '', f"Instructor: {instructor_name}, Enrolled: {enrolled_count}"])
                 
                 messagebox.showinfo("Success", "Data exported to CSV successfully!")
             except Exception as e:
