@@ -74,9 +74,31 @@ Lab4-MohammadJawadWehbe-MohammadJawadAlMasri/
 ├── pyqt5_gui.py           # PyQt5 GUI for course registration
 ├── init_sample_data.py    # Script to initialize database with sample data
 ├── test_database.py       # Database operations test script
+├── verify_system.py       # Comprehensive system verification script
+├── demo.py                # Interactive demo showing system capabilities
 ├── requirements.txt       # Python dependencies
 ├── .gitignore            # Git ignore file
 └── README.md             # This file
+```
+
+## Testing and Verification
+
+### Run System Verification
+To verify all components are working correctly:
+```bash
+python verify_system.py
+```
+
+### Run Interactive Demo
+To see a demonstration of the system's capabilities:
+```bash
+python demo.py
+```
+
+### Run Database Tests
+To test database operations:
+```bash
+python test_database.py
 ```
 
 ## GUI Features
