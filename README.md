@@ -120,3 +120,6 @@ python test_database.py
 - Email addresses must be unique for students and instructors
 - Course codes must be unique
 - Students cannot register for the same course twice
+
+## Additional Documentation
+- [ARCHITECTURE.md](ARCHITECTURE.md) - Detailed system architecture and design
